@@ -14,7 +14,7 @@ numpy
 packaging
 pandas
 pillow
-PlexeAPI
+# PlexeAPI
 pyparsing
 python-dateutil
 pytz

@@ -10,3 +10,13 @@ plexe-pyapi/
 .vscode/
 
 sim_benchmarks/log.csv
+
+# Python virtual environments
+.venv/
+.venv39/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+

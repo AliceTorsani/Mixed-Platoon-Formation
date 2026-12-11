@@ -1,0 +1,4 @@
+Ho aggiunto un file a questa cartella di nome config.sumocfg, il quale contiene un copia incolla del file config.sumo.cfg. Ho fatto questo perchè da interfaccia grafica, se voglio provare la simulazione, vengono accettati file solo con il nuovo formato di estensione, cioè .sumocfg. Il file originale config.sumo.cfg da terminale funziona (lancia la simulazione da terminale).
+ 
+Ho apportato una modifica sia a runner.py sia a runnner2.py; in sumoCmd ho sostituito "sumo" con "sumo-gui" in entrambi i file. In questo modo quando lancio i soliti comandi da terminale, viene eseguito il codice python da terminale e da interfaccia grafica (devo premere play per farlo partire da interfaccia grafica). 
+Viene accettato e caricato il file "config.sumo.cfg", quindi non c'è più il problema delle estensioni vecchie. Vengono prodotti i file di output. 

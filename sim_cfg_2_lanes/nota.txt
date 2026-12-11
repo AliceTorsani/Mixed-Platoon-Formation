@@ -1,0 +1,4 @@
+Ho creato un file di nome config.sumocfg che è un copia incolla di config.sumo.cfg. L'estensione nuova è usata per lanciare la simulazione grafica.
+Ho cambiato una riga nel file nuovo (quella del route file) perchè nel file di configurazione iniziale indicava un file che però non è presente nella cartella.
+Ho sostituito <route-files value="12x0.3.rou.xml" /> con <route-files value="12x0.08.rou.xml" />
+
