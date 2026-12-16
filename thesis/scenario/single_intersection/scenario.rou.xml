@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<routes>
+
+    <!-- Vehicle types.
+         Same car-following model for the first algorithm test. -->
+
+    <vType id="CAV"
+           accel="2.5"
+           decel="4.5"
+           sigma="0"
+           length="5"
+           minGap="2.5"
+           maxSpeed="13.89"
+           tau="1.0"
+           carFollowModel="IDM"
+           color="0,0,255"/>
+
+    <vType id="HDV_CONNECTED"
+           accel="2.5"
+           decel="4.5"
+           sigma="0"
+           length="5"
+           minGap="2.5"
+           maxSpeed="13.89"
+           tau="1.0"
+           carFollowModel="IDM"
+           color="0,200,0"/>
+
+    <vType id="HDV_UNCONNECTED"
+           accel="2.5"
+           decel="4.5"
+           sigma="0"
+           length="5"
+           minGap="2.5"
+           maxSpeed="13.89"
+           tau="1.0"
+           carFollowModel="IDM"
+           color="255,0,0"/>
+
+    <!-- Routes from end1 -->
+
+    <route id="route_left"
+           edges="end1_junction junction_end2"/>
+
+    <route id="route_straight"
+           edges="end1_junction junction_end3"/>
+
+    <!-- Test vehicles.
+         All vehicles start on incoming lane 1.
+         Actual routes of unconnected HDVs are hidden from the controller. -->
+
+    <vehicle id="veh0"
+             type="CAV"
+             route="route_left"
+             depart="0.0"
+             departLane="1"
+             departPos="350"
+             departSpeed="13.89"/>
+
+    <vehicle id="veh1"
+             type="HDV_CONNECTED"
+             route="route_left"
+             depart="0.8"
+             departLane="1"
+             departPos="350"
+             departSpeed="13.89"/>
+
+    <vehicle id="veh2"
+             type="HDV_UNCONNECTED"
+             route="route_straight"
+             depart="1.6"
+             departLane="1"
+             departPos="350"
+             departSpeed="13.89"/>
+
+    <vehicle id="veh3"
+             type="HDV_UNCONNECTED"
+             route="route_left"
+             depart="2.4"
+             departLane="1"
+             departPos="350"
+             departSpeed="13.89"/>
+
+    <vehicle id="veh4"
+             type="CAV"
+             route="route_left"
+             depart="3.2"
+             departLane="1"
+             departPos="350"
+             departSpeed="13.89"/>
+
+    <vehicle id="veh5"
+             type="HDV_CONNECTED"
+             route="route_straight"
+             depart="4.0"
+             departLane="1"
+             departPos="350"
+             departSpeed="13.89"/>
+
+</routes>
