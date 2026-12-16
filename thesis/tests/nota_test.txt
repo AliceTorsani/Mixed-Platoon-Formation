@@ -1,0 +1,4 @@
+Per eseguire i test, con l'ambiente virtuale attivo e dalla cartella principale del progetto
+(cioè ~/tesi/Cooperative-Autonomous-Vehicles) bisogna eseguire il comando:
+
+PYTHONPATH=thesis python -m unittest discover -s thesis/tests -v
