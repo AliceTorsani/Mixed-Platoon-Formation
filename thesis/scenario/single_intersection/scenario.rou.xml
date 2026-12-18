@@ -55,7 +55,7 @@
              route="route_left"
              depart="0.0"
              departLane="1"
-             departPos="350"
+             departPos="250"
              departSpeed="13.89"/>
 
     <vehicle id="veh1"
@@ -63,7 +63,7 @@
              route="route_left"
              depart="0.8"
              departLane="1"
-             departPos="350"
+             departPos="250"
              departSpeed="13.89"/>
 
     <vehicle id="veh2"
@@ -71,7 +71,7 @@
              route="route_straight"
              depart="1.6"
              departLane="1"
-             departPos="350"
+             departPos="250"
              departSpeed="13.89"/>
 
     <vehicle id="veh3"
@@ -79,7 +79,7 @@
              route="route_left"
              depart="2.4"
              departLane="1"
-             departPos="350"
+             departPos="250"
              departSpeed="13.89"/>
 
     <vehicle id="veh4"
@@ -87,7 +87,7 @@
              route="route_left"
              depart="3.2"
              departLane="1"
-             departPos="350"
+             departPos="250"
              departSpeed="13.89"/>
 
     <vehicle id="veh5"
@@ -95,7 +95,7 @@
              route="route_straight"
              depart="4.0"
              departLane="1"
-             departPos="350"
+             departPos="250"
              departSpeed="13.89"/>
 
 </routes>

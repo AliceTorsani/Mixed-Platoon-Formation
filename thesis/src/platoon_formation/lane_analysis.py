@@ -1,6 +1,5 @@
 import xml.etree.ElementTree as ET
 
-
 SUMO_DIRECTION_MAP = {
     "r": "right",
     "s": "straight",
@@ -11,21 +10,20 @@ SUMO_DIRECTION_MAP = {
 
 def get_lane_directions(net_file):
     """
-    Read the SUMO network and return the allowed directions
-    for each incoming lane.
+    Restituisce le direzioni consentite per ogni corsia.
 
-    Example:
-        end1_junction_0 -> {'right'}
-        end1_junction_1 -> {'straight', 'left'}
+    Esempio:
+    {
+        "end1_junction_0": frozenset({"straight", "right"}),
+        "end1_junction_1": frozenset({"straight", "left"})
+    }
     """
-
     tree = ET.parse(net_file)
     root = tree.getroot()
 
     lane_directions = {}
 
     for connection in root.findall("connection"):
-
         from_edge = connection.get("from")
         from_lane = connection.get("fromLane")
         sumo_direction = connection.get("dir")
@@ -40,12 +38,42 @@ def get_lane_directions(net_file):
 
         lane_id = f"{from_edge}_{from_lane}"
 
-        if lane_id not in lane_directions:
-            lane_directions[lane_id] = set()
-
-        lane_directions[lane_id].add(direction)
+        lane_directions.setdefault(lane_id, set()).add(direction)
 
     return {
         lane_id: frozenset(directions)
         for lane_id, directions in lane_directions.items()
     }
+
+
+def get_connection_directions(net_file):
+    """
+    Associa ogni connessione (arco di ingresso, corsia, arco
+    di uscita) alla relativa direzione.
+
+    Chiave: (from_edge, from_lane, to_edge)
+    Valore: direzione (right, straight, left, uturn)
+    """
+    tree = ET.parse(net_file)
+    root = tree.getroot()
+
+    connection_directions = {}
+
+    for connection in root.findall("connection"):
+        from_edge = connection.get("from")
+        from_lane = connection.get("fromLane")
+        to_edge = connection.get("to")
+        sumo_direction = connection.get("dir")
+
+        if not all([from_edge, from_lane, to_edge]):
+            continue
+
+        direction = SUMO_DIRECTION_MAP.get(sumo_direction)
+
+        if direction is None:
+            continue
+
+        key = (from_edge, int(from_lane), to_edge)
+        connection_directions[key] = direction
+
+    return connection_directions
