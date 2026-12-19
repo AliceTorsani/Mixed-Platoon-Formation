@@ -7,7 +7,8 @@ from src.platoon_formation.formation_algorithm import (
 
 from src.platoon_formation.lane_analysis import (
     get_lane_directions,
-    get_connection_directions
+    get_connection_directions,
+    get_incoming_edges
 )
 
 from src.scenario.vehicle_types import (
@@ -17,34 +18,31 @@ from src.scenario.vehicle_types import (
 
 
 def collect_vehicle_observations(
-    approach_edge,
+    approach_edges,
     lane_directions,
     connection_directions
 ):
-    observations_by_lane = {}
+    observations_by_approach = {}
 
     vehicle_ids = traci.vehicle.getIDList()
 
     for vehicle_id in vehicle_ids:
 
-        # Consideriamo solo i veicoli sull'approccio selezionato
         road_id = traci.vehicle.getRoadID(vehicle_id)
 
-        if road_id != approach_edge:
+        # Consideriamo solo i veicoli sugli approcci dell'intersezione
+        if road_id not in approach_edges:
             continue
 
-        # Identifichiamo la corsia del veicolo
         vehicle_lane_id = traci.vehicle.getLaneID(vehicle_id)
         lane_index = traci.vehicle.getLaneIndex(vehicle_id)
 
-        # Classifichiamo il veicolo
         vehicle_type_id = traci.vehicle.getTypeID(vehicle_id)
         category = classify_vehicle(vehicle_type_id)
 
         # Distanza dalla linea di arresto
         lane_position = traci.vehicle.getLanePosition(vehicle_id)
         lane_length = traci.lane.getLength(vehicle_lane_id)
-
         distance_to_stop_line = lane_length - lane_position
 
         # Manovre consentite dalla corsia
@@ -52,9 +50,10 @@ def collect_vehicle_observations(
             vehicle_lane_id, frozenset()
         )
 
-        # La direzione è nota solo per CAV e HDV connessi
         known_direction = None
 
+        # La direzione è nota solo per CAV e HDV connessi
+        # La direzione effettiva non viene letta per gli HDV non connessi
         if category != HDV_UNCONNECTED:
 
             route = traci.vehicle.getRoute(vehicle_id)
@@ -91,20 +90,24 @@ def collect_vehicle_observations(
             allowed_directions=allowed_directions
         )
 
-        # Inseriamo il veicolo nel gruppo della sua corsia
-        if vehicle_lane_id not in observations_by_lane:
-            observations_by_lane[vehicle_lane_id] = []
+        # Raggruppamento prima per approccio e poi per corsia
+        observations_by_approach.setdefault(road_id, {})
+        observations_by_approach[road_id].setdefault(
+            vehicle_lane_id, []
+        )
 
-        observations_by_lane[vehicle_lane_id].append(observation)
+        observations_by_approach[road_id][vehicle_lane_id].append(
+            observation
+        )
 
-    return observations_by_lane
+    return observations_by_approach
 
 
 def run_simulation(
     config_file,
     net_file,
-    approach_edge,
     target_directions,
+    junction_id="junction",
     snapshot_time=12.0,
     p0=0.8,
     q=0.7,
@@ -133,89 +136,113 @@ def run_simulation(
         while traci.simulation.getTime() < snapshot_time:
             traci.simulationStep()
 
-        # Raccolta dei veicoli di tutte le corsie dell'approccio
-        observations_by_lane = collect_vehicle_observations(
-            approach_edge=approach_edge,
+        # Individuazione automatica degli approcci
+        approach_edges = get_incoming_edges(
+            net_file,
+            junction_id
+        )
+
+        # Raccolta dei veicoli di tutti gli approcci
+        observations_by_approach = collect_vehicle_observations(
+            approach_edges=approach_edges,
             lane_directions=lane_directions,
             connection_directions=connection_directions
         )
 
-        results_by_lane = {}
-
-        # Numero di corsie dell'approccio
-        number_of_lanes = traci.edge.getLaneNumber(approach_edge)
+        results = {}
 
         print("\n===================================")
         print(" CONTROLLO FORMAZIONE PLATOON")
         print("===================================")
         print(f"Istante: {snapshot_time} s")
-        print(f"Approccio: {approach_edge}")
+        print(f"Numero di approcci: {len(approach_edges)}")
 
-        # Elaborazione indipendente di ciascuna corsia
-        for lane_index in range(number_of_lanes):
+        # Elaborazione di ogni approccio
+        for approach_index, approach_edge in enumerate(approach_edges):
 
-            lane_id = f"{approach_edge}_{lane_index}"
+            print("\n===================================")
+            print(f" APPROCCIO: {approach_edge}")
+            print("===================================")
 
-            # Direzione target assegnata a questa corsia
-            target_direction = target_directions.get(lane_id)
+            results[approach_edge] = {}
 
-            if target_direction is None:
-                print(f"\nCorsia {lane_id}: nessuna direzione target assegnata.")
-                continue
+            number_of_lanes = traci.edge.getLaneNumber(approach_edge)
 
-            vehicles = observations_by_lane.get(lane_id, [])
+            # Elaborazione di ogni corsia dell'approccio
+            for lane_index in range(number_of_lanes):
 
-            print("\n-----------------------------------")
-            print(f" CORSIA: {lane_id}")
-            print("-----------------------------------")
-            print(f"Direzione target: {target_direction}")
-            print(f"Veicoli osservati: {len(vehicles)}")
+                lane_id = f"{approach_edge}_{lane_index}"
 
-            for vehicle in sorted(
-                vehicles,
-                key=lambda v: v.distance_to_stop_line
-            ):
-                print(
-                    f"{vehicle.vehicle_id}: "
-                    f"tipo={vehicle.category}, "
-                    f"distanza={vehicle.distance_to_stop_line:.2f} m, "
-                    f"direzione_nota={vehicle.known_direction}"
+                # Recuperiamo la direzione target della corsia
+                target_direction = (
+                    target_directions
+                    .get(approach_edge, {})
+                    .get(lane_id)
                 )
 
-            # Se la corsia non contiene veicoli, non c'è un platoon da formare
-            if not vehicles:
-                print("Nessun veicolo presente sulla corsia.")
-                continue
+                if target_direction is None:
+                    print(
+                        f"\nCorsia {lane_id}: "
+                        "direzione target non configurata. Saltata."
+                    )
+                    continue
 
-            # Seed distinto e riproducibile per ogni corsia
-            lane_seed = seed + lane_index
-
-            result = form_platoon(
-                vehicles=vehicles,
-                target_direction=target_direction,
-                p0=p0,
-                q=q,
-                seed=lane_seed
-            )
-
-            results_by_lane[lane_id] = result
-
-            print("\nRisultato formazione:")
-            print(f"Leader: {result.leader_id}")
-            print(f"Veicoli inclusi: {result.platoon_ids}")
-
-            print("\nDecisioni individuali:")
-
-            for decision in result.decisions:
-                print(
-                    f"{decision.vehicle_id}: "
-                    f"incluso={decision.included}, "
-                    f"motivo={decision.reason}, "
-                    f"probabilità={decision.probability}, "
-                    f"estrazione={decision.random_draw}"
+                vehicles = (
+                    observations_by_approach
+                    .get(approach_edge, {})
+                    .get(lane_id, [])
                 )
 
-        return results_by_lane
+                print(f"\n--- Corsia: {lane_id} ---")
+                print(f"Direzione target: {target_direction}")
+                print(f"Veicoli osservati: {len(vehicles)}")
+
+                # Ordinamento dalla linea di arresto verso l'esterno
+                for vehicle in sorted(
+                    vehicles,
+                    key=lambda v: v.distance_to_stop_line
+                ):
+                    print(
+                        f"{vehicle.vehicle_id}: "
+                        f"tipo={vehicle.category}, "
+                        f"distanza={vehicle.distance_to_stop_line:.2f} m, "
+                        f"direzione_nota={vehicle.known_direction}"
+                    )
+
+                if not vehicles:
+                    print("Nessun veicolo presente.")
+                    continue
+
+                # Seed riproducibile e differente per ogni corsia
+                lane_seed = seed + approach_index * 1000 + lane_index
+
+                # Formazione indipendente del platoon
+                result = form_platoon(
+                    vehicles=vehicles,
+                    target_direction=target_direction,
+                    p0=p0,
+                    q=q,
+                    seed=lane_seed
+                )
+
+                results[approach_edge][lane_id] = result
+
+                print("\nRisultato formazione:")
+                print(f"Leader: {result.leader_id}")
+                print(f"Veicoli inclusi: {result.platoon_ids}")
+
+                print("Decisioni individuali:")
+
+                for decision in result.decisions:
+                    print(
+                        f"{decision.vehicle_id}: "
+                        f"incluso={decision.included}, "
+                        f"motivo={decision.reason}, "
+                        f"probabilità={decision.probability}, "
+                        f"estrazione={decision.random_draw}"
+                    )
+
+        return results
 
     finally:
         traci.close()

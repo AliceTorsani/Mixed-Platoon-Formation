@@ -77,3 +77,28 @@ def get_connection_directions(net_file):
         connection_directions[key] = direction
 
     return connection_directions
+
+
+def get_incoming_edges(net_file, junction_id):
+    """
+    Restituisce gli archi che entrano nel nodo dell'intersezione.
+    Esclude gli archi interni alla junction.
+    """
+    tree = ET.parse(net_file)
+    root = tree.getroot()
+
+    incoming_edges = []
+
+    for edge in root.findall("edge"):
+        edge_id = edge.get("id")
+        destination = edge.get("to")
+        function = edge.get("function")
+
+        if (
+            destination == junction_id
+            and function != "internal"
+            and not edge_id.startswith(":")
+        ):
+            incoming_edges.append(edge_id)
+
+    return sorted(incoming_edges)
